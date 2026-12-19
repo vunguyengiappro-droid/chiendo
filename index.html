@@ -293,47 +293,244 @@ var D=mat(0x34383e);
 box(4.4,.14,1.4,D,0,.42,.7);box(4.9,.14,2.1,D,0,.28,1.05);box(5.4,.14,2.8,D,0,.14,1.4);
 box(3.8,2.4,.1,M.dark,0,1.55,.03);box(1.1,2.1,.06,M.warm,0,1.45,.1);
 [-1.5,-.8,.8,1.5].forEach(function(x){box(.6,2.15,.08,M.door,x,1.45,.12);box(.05,2.15,.1,M.white,x+(x<0?.32:-.32),1.45,.14);});
-// cột chống tròn lớn: thân sơn son, chân đế + đầu cột chạm khắc, rồng vàng uốn quanh thân
-var colM=new THREE.MeshStandardMaterial({color:0x3b2416,roughness:.45,metalness:.05,envMap:ENV,envMapIntensity:.5}),
- goldM=new THREE.MeshStandardMaterial({color:0xd4a843,roughness:.3,metalness:.75,envMap:ENV,envMapIntensity:1.1}),
- eyeM=new THREE.MeshStandardMaterial({color:0x111111,roughness:.3});
-function dragonCol(cx,cz,dir){
- function add(geo,m,x,y,z){var o=new THREE.Mesh(geo,m);o.position.set(cx+x,y,cz+z);o.castShadow=o.receiveShadow=true;root.add(o);return o;}
- function ell(m,x,y,z,sx,sy,sz,rx){var o=add(new THREE.SphereGeometry(1,20,14),m,x,y,z);o.scale.set(sx,sy,sz);if(rx)o.rotation.x=rx;return o;}
- function ring(R,r,y,m){add(new THREE.TorusGeometry(R,r,8,36),m,0,y,0).rotation.x=Math.PI/2;}
- // chân đế đá 2 bậc + gờ vàng
- add(new THREE.CylinderGeometry(.31,.34,.12,32),M.stone,0,.41,0);
- add(new THREE.CylinderGeometry(.25,.29,.1,32),M.stone,0,.52,0);
- ring(.215,.035,.6,goldM);
- // thân cột tròn sơn son + gờ chạm khắc
- add(new THREE.CylinderGeometry(.165,.19,1.62,36),colM,0,1.41,0);
- [.68,1.05,2.12].forEach(function(y){ring(y>2?.175:.2,.022,y,goldM);});
- // đầu cột ngay dưới đáy mái hiên (không chọc lên mặt ngói)
- add(new THREE.CylinderGeometry(.24,.17,.14,32),colM,0,2.26,0);
- ring(.235,.025,2.31,goldM);
- // thân rồng: mập, xoắn 2.4 vòng, thon dần về đuôi
- var n=40,turns=2.4,Rh=.245,y0=.75,y1=1.9,ph=-dir*Math.PI*2*turns,pts=[],i;
- for(i=0;i<=n;i++){var t=i/n,th=ph+dir*Math.PI*2*turns*t;pts.push([cx+Rh*Math.sin(th),y0+(y1-y0)*t,cz+Rh*Math.cos(th)]);}
- tube(root,pts,.078,goldM,[.4,1]);
- // vảy/vây lưng: nón dẹt thấp, thưa, chĩa lên-ra ngoài
- var up=new THREE.Vector3(0,1,0);
- for(i=4;i<=n-4;i+=3){var t2=i/n,th2=ph+dir*Math.PI*2*turns*t2,d=new THREE.Vector3(Math.sin(th2),.8,Math.cos(th2)).normalize(),
-  sp=new THREE.Mesh(new THREE.ConeGeometry(.032,.06,6),goldM);
-  sp.position.set(cx+(Rh+.06)*Math.sin(th2),y0+(y1-y0)*t2+.04,cz+(Rh+.06)*Math.cos(th2));sp.quaternion.setFromUnitVectors(up,d);sp.castShadow=true;root.add(sp);}
- // đầu rồng to, nhìn thẳng ra phía trước
- var hy=y1+.09,hz=Rh+.1;
- ell(goldM,0,hy,hz,.13,.11,.19,-.2);                 // sọ
- ell(goldM,0,hy-.02,hz+.2,.085,.065,.14,-.2);        // mõm
- ell(goldM,0,hy-.1,hz+.17,.07,.035,.15,-.05);        // hàm dưới
+// ===== hai tượng rồng vàng đứng uốn lượn trên đế sen, đầu quay vào giữa (thay cho hai cột) =====
+var goldM=new THREE.MeshStandardMaterial({color:0xe2b53a,roughness:.3,metalness:.8,envMap:ENV,envMapIntensity:1.15,emissive:0x4a2c00,emissiveIntensity:.55}),
+ ivM=new THREE.MeshStandardMaterial({color:0xf4ecd0,roughness:.4}),
+ eyeM=new THREE.MeshStandardMaterial({color:0x2a0800,emissive:0xff7a10,emissiveIntensity:.9,roughness:.3}),
+ tongM=new THREE.MeshStandardMaterial({color:0xa6281c,roughness:.5}),
+ petM=new THREE.MeshStandardMaterial({color:0xefe0a8,roughness:.35,metalness:.45,envMap:ENV,envMapIntensity:.9});
+function mkScaleT(rx,ry){var t=cvs(128,64,function(g,w,h){g.fillStyle='#dcae32';g.fillRect(0,0,w,h);
+ for(var r=0;r<4;r++)for(var c=-1;c<=4;c++){var cx=c*32+(r%2)*16,cy=r*16+8;
+  g.strokeStyle='#8a5a0c';g.lineWidth=2.2;g.beginPath();g.arc(cx,cy,14,Math.PI/2,Math.PI*1.5);g.stroke();
+  g.strokeStyle='#f6dc7a';g.lineWidth=1.2;g.beginPath();g.arc(cx+2,cy,10,Math.PI/2,Math.PI*1.5);g.stroke();}});
+ t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t;}
+var scaleT=mkScaleT(16,3);
+var headM=new THREE.MeshStandardMaterial({color:0xe6b93c,roughness:.26,metalness:.85,envMap:ENV,envMapIntensity:1.2,emissive:0x4a2c00,emissiveIntensity:.55,side:THREE.DoubleSide});
+var bodyM=new THREE.MeshStandardMaterial({color:0x7a4f0f,roughness:.55,metalness:.6,envMap:ENV,envMapIntensity:.7,emissive:0x2a1800,emissiveIntensity:.5}),
+ scM=new THREE.MeshStandardMaterial({color:0xe6b53a,roughness:.26,metalness:.85,envMap:ENV,envMapIntensity:1.25,emissive:0x4a2c00,emissiveIntensity:.5}),
+ eyeW=new THREE.MeshStandardMaterial({color:0xffc54a,emissive:0xff8a00,emissiveIntensity:.7,roughness:.25});
+// ống có bán kính thay đổi theo chiều dài (đuôi nhỏ -> bụng to -> cổ)
+function sweep(g,cv,rf,seg,rad,m){var geo=new THREE.TubeGeometry(cv,seg,1,rad,false),P=geo.attributes.position,i,j;
+ for(i=0;i<=seg;i++){var c=cv.getPointAt(i/seg),f=rf(i/seg);for(j=0;j<=rad;j++){var k=i*(rad+1)+j;P.setXYZ(k,c.x+(P.getX(k)-c.x)*f,c.y+(P.getY(k)-c.y)*f,c.z+(P.getZ(k)-c.z)*f);}}
+ geo.computeVertexNormals();var o=new THREE.Mesh(geo,m);o.castShadow=true;g.add(o);return o;}
+var UP=new THREE.Vector3(0,1,0);
+function cone(g,m,rb,h,pos,dir,sz){var o=new THREE.Mesh(new THREE.ConeGeometry(rb,h,8),m);o.position.copy(pos);o.quaternion.setFromUnitVectors(UP,dir.clone().normalize());if(sz)o.scale.z=sz;o.castShadow=true;g.add(o);return o;}
+function ell(g,m,x,y,z,sx,sy,sz){var o=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;g.add(o);return o;}
+function V(x,y,z){return new THREE.Vector3(x,y,z);}
+function claws(g,paw,d){for(var k=-1;k<=1;k+=.667){var dr=V(d.x*.6,-.65,d.z*.6+k*.35).normalize();cone(g,ivM,.02,.11,paw.clone().add(dr.clone().multiplyScalar(.075)).add(V(0,0,k*.02)),dr);}}
+function leg(g,S,offs,r,zs){var pts=offs.map(function(o){return [S.x+o[0]*1.35,S.y+o[1]*1.35,S.z+o[2]*zs*1.35];});
+ tube(g,pts,r,goldM,[1,.65]);var e=pts[pts.length-1],q=pts[pts.length-2],d=V(e[0]-q[0],e[1]-q[1],e[2]-q[2]).normalize(),pw=V(e[0],e[1],e[2]);
+ ell(g,goldM,pw.x,pw.y,pw.z,.08,.06,.085);claws(g,pw,d);}
+// khối uốn theo mặt cắt siêu elip (góc cạnh hơn elip thường): st = [[z, tâm y, nửa rộng, nửa cao], ...]
+function loft(g,st,rn,m,ex){var pos=[],uv=[],idx=[],ns=st.length,i,j,e=2/(ex||2.4);
+ for(i=0;i<ns;i++){var q=st[i];for(j=0;j<=rn;j++){var an=j/rn*Math.PI*2,c=Math.cos(an),sn=Math.sin(an);
+  pos.push(q[2]*(c<0?-1:1)*Math.pow(Math.abs(c),e),q[1]+q[3]*(sn<0?-1:1)*Math.pow(Math.abs(sn),e),q[0]);uv.push(i/(ns-1),j/rn);}}
+ for(i=0;i<ns-1;i++)for(j=0;j<rn;j++){var a=i*(rn+1)+j,b=a+rn+1;idx.push(a,a+1,b,a+1,b+1,b);}
+ var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+ var o=new THREE.Mesh(geo,m);o.castShadow=true;g.add(o);return o;}
+// ================= ĐẦU RỒNG ĐIÊU KHẮC (BufferGeometry liền mạch + displacement) =================
+function smth(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x);}
+function gau(ax,y,z,cx,cy,cz,sx,sy,sz,amp){var dx=(ax-cx)/sx,dy=(y-cy)/sy,dz=(z-cz)/sz;return amp*Math.exp(-.5*(dx*dx+dy*dy+dz*dz));}
+// nội suy Hermite mượt theo bảng khoá [z, cy, nửa rộng, nửa cao]
+function keyI(K,z,c){var n=K.length;if(z<=K[0][0])return K[0][c];if(z>=K[n-1][0])return K[n-1][c];
+ for(var i=0;i<n-1;i++)if(z<=K[i+1][0]){var i0=Math.max(i-1,0),i2=Math.min(i+2,n-1),h=K[i+1][0]-K[i][0],t=(z-K[i][0])/h,t2=t*t,t3=t2*t,
+  m0=(K[i+1][c]-K[i0][c])/(K[i+1][0]-K[i0][0]),m1=(K[i2][c]-K[i][c])/(K[i2][0]-K[i][0]);
+  return (2*t3-3*t2+1)*K[i][c]+(t3-2*t2+t)*h*m0+(-2*t3+3*t2)*K[i+1][c]+(t3-t2)*h*m1;}}
+// mặt cắt siêu elip + displacement: trả về khối liền, normal mượt, màu đỉnh tối ở chỗ lõm / sáng ở gờ nổi
+// ---- gom hình học: gộp nhiều chi tiết cùng vật liệu thành một mesh (ít draw call) ----
+function Acc(parent){var B=[];
+ return {add:function(m,geo){var b=null,i,k;for(i=0;i<B.length;i++)if(B[i].m===m){b=B[i];break;}
+   if(!b){b={m:m,p:[],n:[],c:[],i:[],o:0};B.push(b);}
+   var P=geo.attributes.position,N=geo.attributes.normal,C=geo.attributes.color,I=geo.index;
+   for(k=0;k<P.count;k++){b.p.push(P.getX(k),P.getY(k),P.getZ(k));b.n.push(N.getX(k),N.getY(k),N.getZ(k));if(C)b.c.push(C.getX(k),C.getY(k),C.getZ(k));else b.c.push(1,1,1);}
+   for(k=0;k<I.count;k++)b.i.push(I.getX(k)+b.o);b.o+=P.count;geo.dispose();},
+  flush:function(){B.forEach(function(b){var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));g.setIndex(b.i);var o=new THREE.Mesh(g,b.m);o.castShadow=true;parent.add(o);});B=[];}};}
+// limb: ống/lá cong theo đường CatmullRom, tiết diện elip (ra x rb) thay đổi theo t, màu đỉnh theo t, khung tịnh tiến song song
+function limb(A,m,pts,o){
+ var cv=new THREE.CatmullRomCurve3(pts.map(function(p){return V(p[0],p[1],p[2]);})),sg=o.seg||32,rn=o.rn||8,pos=[],col=[],idx=[],i,j,
+  T0=cv.getTangentAt(0),N=(o.up||V(0,1,0)).clone();
+ N.sub(T0.clone().multiplyScalar(N.dot(T0)));if(N.lengthSq()<1e-6)N=V(1,0,0);N.normalize();
+ for(i=0;i<=sg;i++){var t=i/sg,C=cv.getPointAt(t),T=cv.getTangentAt(t);
+  N.sub(T.clone().multiplyScalar(N.dot(T)));N.normalize();
+  var Bn=T.clone().cross(N),ra=o.ra(t),rb=o.rb?o.rb(t):ra,cc=o.col?o.col(t):[1,1,1],tw=o.tw?o.tw(t):0,ct=Math.cos(tw),st=Math.sin(tw);
+  for(j=0;j<=rn;j++){var an=j/rn*Math.PI*2,ca=Math.cos(an)*ra,sa=Math.sin(an)*rb,u=ca*ct-sa*st,v=ca*st+sa*ct;
+   pos.push(C.x+N.x*u+Bn.x*v,C.y+N.y*u+Bn.y*v,C.z+N.z*u+Bn.z*v);col.push(cc[0],cc[1],cc[2]);}}
+ for(i=0;i<sg;i++)for(j=0;j<rn;j++){var a=i*(rn+1)+j,b=a+rn+1;idx.push(a,a+1,b,a+1,b+1,b);}
+ var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+ A.add(m,g);return cv;}
+function gcol(a,b){return function(t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];};}
+// lá ngọn lửa dẹt: chân rộng, thân cong, đầu nhọn (dùng cho bờm, mày, vây má, râu cằm)
+function blade(A,m,pts,w0,th,Sv,sg,colf){
+ return limb(A,m,pts,{seg:sg||24,rn:8,up:Sv,ra:function(t){return w0*Math.pow(1-t,.8)*(1+.35*Math.sin(t*Math.PI))*(.22+.78*smth(0,.25,t))+.0008;},rb:function(t){return th*Math.pow(1-t,.8)+.0012;},col:colf||gcol([.62,.5,.3],[1.08,1.0,.78])});}
+// răng cong thon: gốc -> ngọn, lệch về hướng cl
+function tooth(A,m,rt,dr,len,r,cl){var d=dr.clone().normalize(),mid=rt.clone().add(d.clone().multiplyScalar(len*.5)).add(cl.clone().multiplyScalar(len*.1)),tip=rt.clone().add(d.clone().multiplyScalar(len)).add(cl.clone().multiplyScalar(len*.3));
+ limb(A,m,[[rt.x,rt.y,rt.z],[mid.x,mid.y,mid.z],[tip.x,tip.y,tip.z]],{seg:8,rn:7,ra:function(t){return r*Math.pow(1-t,.85)+.0005;},col:gcol([.9,.88,.8],[1,1,.96])});}
+// ---- hàm hỗ trợ điêu khắc ----
+function sdist(px,py,pz,a,b){var vx=b[0]-a[0],vy=b[1]-a[1],vz=b[2]-a[2],wx=px-a[0],wy=py-a[1],wz=pz-a[2],t=Math.max(0,Math.min(1,(wx*vx+wy*vy+wz*vz)/(vx*vx+vy*vy+vz*vz))),dx=wx-vx*t,dy=wy-vy*t,dz=wz-vz*t;return Math.sqrt(dx*dx+dy*dy+dz*dz);}
+function rdg(ax,y,z,P,s,amp){var m=1e9,i,d;for(i=0;i<P.length-1;i++){d=sdist(ax,y,z,P[i],P[i+1]);if(d<m)m=d;}return amp*Math.exp(-m*m/(2*s*s));}
+function ringd(ax,y,z,cx,cy,cz,r0,s,amp){var dx=ax-cx,dy=y-cy,dz=z-cz,d=Math.sqrt(dx*dx+dy*dy+dz*dz)-r0;return amp*Math.exp(-d*d/(2*s*s));}
+// vảy khắc nổi xếp lợp: lưới lục giác so le theo (cung chu vi, z), rãnh giữa các vảy
+function scl(ax,y,z,cy,h,w,s){var a=Math.atan2((y-cy)/h,ax/w),arc=a*(w+h)*.5/s,row=Math.floor(z/s),c=arc+(row&1)*.5,fx=c-Math.round(c),fz=z/s-row-.5,r=Math.sqrt(fx*fx+fz*fz*.9);
+ return 1-smth(.3,.52,r)+(fz>0?-.25*smth(.2,.5,fz):0);}
+function skinCol(d){var f=d>0?Math.min(1.16,1+d*9):Math.max(.42,1+d*34);return f<1?[f,f*.9,f*.72]:[f,f*.98,f*.92];}
+// khối uốn theo mặt cắt siêu elip + displacement; màu đỉnh: lõm -> đồng sẫm, gờ nổi -> vàng sáng
+function sculpt(K,z0,z1,ns,rn,ex,disp,m){
+ var pos=[],uv=[],col=[],idx=[],e=2/ex,i,j;
+ for(i=0;i<=ns;i++){var z=z0+(z1-z0)*i/ns,cy=keyI(K,z,1),w=Math.max(.0008,keyI(K,z,2)),h=Math.max(.0008,keyI(K,z,3));
+  for(j=0;j<=rn;j++){var an=j/rn*Math.PI*2,c=Math.cos(an),sn=Math.sin(an),x=w*(c<0?-1:1)*Math.pow(Math.abs(c),e),y=cy+h*(sn<0?-1:1)*Math.pow(Math.abs(sn),e),
+   nx=c/w,ny=sn/h,nl=Math.hypot(nx,ny)||1;nx/=nl;ny/=nl;var d=disp?disp(x,y,z,cy,h,w):0;
+   pos.push(x+nx*d,y+ny*d,z);uv.push(i/ns,j/rn);var cc=skinCol(d);col.push(cc[0],cc[1],cc[2]);}}
+ for(i=0;i<ns;i++)for(j=0;j<rn;j++){var a=i*(rn+1)+j,b=a+rn+1;idx.push(a,a+1,b,a+1,b+1,b);}
+ var geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(col,3));geo.setIndex(idx);geo.computeVertexNormals();
+ var N=geo.attributes.normal;for(i=0;i<=ns;i++){var k0=i*(rn+1),k1=k0+rn,nx2=(N.getX(k0)+N.getX(k1))/2,ny2=(N.getY(k0)+N.getY(k1))/2,nz2=(N.getZ(k0)+N.getZ(k1))/2;N.setXYZ(k0,nx2,ny2,nz2);N.setXYZ(k1,nx2,ny2,nz2);}
+ var o=new THREE.Mesh(geo,m);o.castShadow=true;return o;}
+// bảng khoá [z, đỉnh, đáy, nửa rộng] -> [z, tâm y, nửa rộng, nửa cao]
+function mkK(R){return R.map(function(r){return [r[0],(r[1]+r[2])/2,r[3],Math.max(.001,(r[1]-r[2])/2)];});}
+// sọ + mõm: trán gồ, gờ mày, má cao, sống mũi nâng, đầu mõm hếch kiểu rồng Á Đông (sư tử/lạc đà), không thuôn nhọn như cá sấu
+var K_UP=mkK([[-.27,.0,.0,.001],[-.2,.115,-.07,.09],[-.12,.155,-.108,.145],[-.04,.172,-.115,.17],[.04,.174,-.11,.18],[.1,.162,-.103,.19],[.16,.14,-.097,.172],[.22,.122,-.092,.142],[.3,.106,-.08,.116],[.35,.105,-.074,.11],[.4,.118,-.07,.125],[.44,.132,-.062,.136],[.475,.13,-.052,.122],[.5,.108,-.045,.1],[.515,.092,-.036,.082],[.526,.07,-.02,.055],[.535,.05,0,.03],[.542,.04,.03,.002]]),
+ K_JW=[[-.02,-.02,.05,.03],[.03,-.025,.1,.05],[.115,-.035,.112,.058],[.21,-.04,.1,.054],[.295,-.035,.084,.048],[.36,-.025,.068,.042],[.405,-.012,.042,.03],[.43,-.005,.012,.012]];
+var skinM=new THREE.MeshStandardMaterial({color:0xe6b93c,roughness:.36,metalness:.82,envMap:ENV,envMapIntensity:1.1,emissive:0x3a2200,emissiveIntensity:.45,vertexColors:true,side:THREE.DoubleSide});
+var pM=new THREE.MeshStandardMaterial({color:0x8a1c14,roughness:.55,metalness:.05,side:THREE.DoubleSide}),dkM=new THREE.MeshStandardMaterial({color:0x1a0504,roughness:.8}),
+ ivD=new THREE.MeshStandardMaterial({color:0xf4ecd0,roughness:.35,side:THREE.DoubleSide,vertexColors:true}),
+ gumM=new THREE.MeshStandardMaterial({color:0x8e211a,roughness:.5,side:THREE.DoubleSide}),
+ eBall=new THREE.MeshStandardMaterial({color:0xf2b233,emissive:0x8a4a00,emissiveIntensity:.5,roughness:.2}),
+ eIris=new THREE.MeshStandardMaterial({color:0xd9650a,emissive:0x7a2a00,emissiveIntensity:.65,roughness:.25,side:THREE.DoubleSide}),
+ ePup=new THREE.MeshStandardMaterial({color:0x050201,roughness:.4}),eHl=new THREE.MeshBasicMaterial({color:0xfff4d0});
+var EZ=.105,EY=.078,XE=keyI(K_UP,EZ,2)*Math.pow(1-Math.pow(Math.abs(EY-keyI(K_UP,EZ,1))/keyI(K_UP,EZ,3),2.4),1/2.4);
+var P_BROW=[[.32,.154,.25],[.5,.147,.175],[.68,.135,.105],[.86,.118,.03],[.97,.088,-.05],[.92,.052,-.12]].map(function(p){return [p[0]*XE,p[1],p[2]];}),P_MID=[[0,.172,.0],[0,.142,.2],[0,.11,.36],[0,.13,.5]];
+function dispUp(x,y,z,cy,h,w){var ax=Math.abs(x),d=0,v=(y-cy)/h,lipM=smth(0,.1,z)*(1-smth(.46,.51,z));
+ // hốc mắt sâu + vành xương quanh mắt + gờ mày xếch
+ d+=gau(ax,y,z,XE,EY,EZ,.032,.036,.048,-.036)+ringd(ax,y,z,XE,EY,EZ,.068,.014,.018)+rdg(ax,y,z,P_BROW,.017,.034);
+ // sống trán – sống mũi liền khối, nếp ngang trên sống mũi
+ d+=rdg(ax,y,z,P_MID,.02,.011)+gau(ax,y,z,0,.16,-.03,.06,.03,.1,.016);
+ d+=.004*Math.sin(z*95)*Math.exp(-ax*ax/(2*.045*.045))*Math.exp(-Math.pow(y-(cy+h),2)/(2*.03*.03))*smth(.24,.32,z)*(1-smth(.42,.46,z));
+ // gò má, mép môi cuộn, rãnh trên môi, nếp khóe miệng
+ d+=gau(ax,y,z,XE*.97,-.02,.05,.03,.035,.06,.03);
+ d+=.011*Math.exp(-Math.pow(v+.62,2)/(2*.075*.075))*lipM-.004*Math.exp(-Math.pow(v+.42,2)/(2*.05*.05))*lipM;
+ var rc=Math.hypot(z-.04,y+.06);d+=.003*Math.max(0,Math.sin(rc*190))*Math.exp(-rc*rc/(2*.055*.055))*(ax>.1?1:0);
+ // mũi: cánh mũi nổi khối, lỗ mũi sâu có gờ viền, gò chân râu
+ d+=gau(ax,y,z,.096,.105,.445,.036,.038,.048,.034)+gau(ax,y,z,.072,.118,.482,.014,.013,.022,-.042)+ringd(ax,y,z,.072,.118,.482,.028,.009,.014)+gau(ax,y,z,.115,.0,.36,.03,.03,.045,.011);
+ // vảy khắc nổi trên trán, má, hai bên mõm (tắt dần ở môi, mũi và đáy hàm)
+ var mk=smth(-.2,-.05,z)*(1-smth(.4,.47,z))*smth(-.72,-.56,v);d+=.0042*(scl(ax,y,z,cy,h,w,.03)-.4)*mk;
+ return d;}
+function dispJw(x,y,z,cy,h,w){var ax=Math.abs(x),d=0,v=(y-cy)/h;
+ d+=gau(ax,y,z,0,cy-h,.4,.03,.02,.045,.014)+gau(ax,y,z,.095,cy,.08,.03,.04,.05,.014);
+ d+=.01*Math.exp(-Math.pow(v-.55,2)/(2*.12*.12))*smth(.04,.1,z)*(1-smth(.38,.42,z));
+ d+=.0038*(scl(ax,y,z,cy,h,w,.03)-.4)*smth(.06,.16,z)*(1-smth(.34,.4,z))*smth(.3,.1,v);
+ return d;}
+function lowEdge(K,z,f,up){var w=keyI(K,z,2),hh=keyI(K,z,3),cy=keyI(K,z,1),c=Math.pow(f,1.2),sn=Math.sqrt(Math.max(0,1-c*c));return [w*f,cy+(up?1:-1)*hh*Math.pow(sn,.833),0];}
+function dragonHead(){
+ var h=new THREE.Group(),A=new Acc(h),sx,k,q,i;
+ // --- sọ + mõm: một mặt liền (≈19k đỉnh), có điêu khắc ---
+ h.add(sculpt(K_UP,-.27,.542,170,120,2.4,dispUp,skinM));
+ // --- hàm dưới (xoay quanh khớp hàm) ---
+ var jw=new THREE.Group(),AJ=new Acc(jw);jw.position.set(0,-.075,0);jw.rotation.x=.48;h.add(jw);
+ jw.add(sculpt(K_JW,-.02,.43,90,80,2.4,dispJw,skinM));
+ // --- khoang miệng: vòm miệng, lưỡi, cổ họng tối ---
+ var st=[];for(i=0;i<=16;i++){var z=.04+.4*i/16;st.push([z,keyI(K_UP,z,1)-keyI(K_UP,z,3)*.93-.003,keyI(K_UP,z,2)*.78,.005]);}
+ var pg=new THREE.Group();loft(pg,st,12,pM,2.2);h.add(pg.children[0]);
+ var ts=[];for(i=0;i<=14;i++){var z2=.05+.35*i/14;ts.push([z2,.024+.03*smth(.27,.4,z2),.014+.032*Math.sin(Math.PI*Math.min(1,(z2-.04)/.34))*(1-.25*i/14),.011]);}
+ loft(jw,ts,12,gumM,2.2);
+ ell(h,dkM,0,-.07,.02,.1,.055,.07);
+ // --- lợi + răng theo đúng đường hàm ---
+ var curlB=V(0,0,-1);
  [-1,1].forEach(function(sx){
-  ell(eyeM,sx*.1,hy+.05,hz+.07,.03,.03,.03);                       // mắt
-  ell(goldM,sx*.035,hy+.0,hz+.33,.022,.018,.02);                   // lỗ mũi
-  var h=add(new THREE.ConeGeometry(.032,.22,8),goldM,sx*.07,hy+.14,hz-.12);h.rotation.set(-1.05,0,-sx*.18);   // sừng ngả ra sau
-  var f=add(new THREE.ConeGeometry(.03,.1,6),goldM,sx*.14,hy+.02,hz-.06);f.rotation.set(0,0,-sx*1.2);       // tai
-  tube(root,[[cx+sx*.05,hy-.06,cz+hz+.3],[cx+sx*.16,hy-.1,cz+hz+.36],[cx+sx*.26,hy-.2,cz+hz+.3]],.018,goldM);  // râu
+  var gu=[],gl=[];for(i=0;i<=12;i++){var zz=.05+.39*i/12,e1=lowEdge(K_UP,zz,.86,false),e2=lowEdge(K_JW,zz,.84,true);gu.push([sx*e1[0],e1[1]-.002,zz]);gl.push([sx*e2[0],e2[1]+.002,zz]);}
+  limb(A,gumM,gu.map(function(p){return [p[0],p[1]+.005,p[2]];}),{seg:24,rn:8,ra:function(){return .009;},rb:function(){return .007;}});
+  limb(AJ,gumM,gl.map(function(p){return [p[0],p[1]-.003,p[2]];}),{seg:24,rn:8,ra:function(){return .009;},rb:function(){return .007;}});
+  for(i=0;i<10;i++){var zt=.07+i*.034;if(Math.abs(zt-.33)<.022)continue;var e=lowEdge(K_UP,zt,.86,false);tooth(A,ivD,V(sx*e[0],e[1]-.004,zt),V(sx*.12,-1,.1),.046+.007*(i%3),.011,V(0,0,-1));}
+  for(i=0;i<8;i++){var zl=.08+i*.04;if(Math.abs(zl-.28)<.027)continue;var e3=lowEdge(K_JW,zl,.84,true);tooth(AJ,ivD,V(sx*e3[0],e3[1]+.004,zl),V(-sx*.1,1,.05),.036,.0095,V(0,0,-1));}
+  // nanh cong sắc, cong nhẹ về sau
+  var ec=lowEdge(K_UP,.33,.86,false);tooth(A,ivD,V(sx*ec[0],ec[1]+.012,.33),V(sx*.05,-1,.03),.17,.022,V(0,0,-1));
+  var el=lowEdge(K_JW,.28,.84,true);tooth(AJ,ivD,V(sx*el[0],el[1]-.01,.28),V(-sx*.05,1,.04),.14,.02,V(0,0,-1));
  });
-}
-[-2.1,2.1].forEach(function(x){dragonCol(x,1.5,x<0?-1:1);});
+ for(q=-2;q<=2;q++){var ef=lowEdge(K_UP,.465,Math.abs(q)*.2,false);tooth(A,ivD,V(q*.021,ef[1]-.004,.465),V(0,-1,.2),.042,.0095,V(0,0,-1));var ef2=lowEdge(K_JW,.385,Math.abs(q)*.22,true);tooth(AJ,ivD,V(q*.017,ef2[1]+.004,.385),V(0,1,-.1),.032,.008,V(0,0,-1));}
+ // --- mắt: nhãn cầu nằm trong hốc, mí trên/dưới là vỏ cầu có gờ viền, đồng tử dọc, xếch ---
+ var ER=.035,RL=.0425,thU=1.33,thL=1.1;
+ [-1,1].forEach(function(sx){
+  var eg=new THREE.Group();eg.position.set(sx*(XE-.047),EY,EZ);eg.rotation.order='YXZ';eg.rotation.set(0,sx*1.0,sx*.4);eg.scale.x=sx;h.add(eg);
+  var ball=new THREE.Mesh(new THREE.SphereGeometry(ER,28,18),eBall);eg.add(ball);
+  var ig=new THREE.SphereGeometry(ER*1.01,28,10,0,Math.PI*2,0,.95);ig.rotateX(Math.PI/2);eg.add(new THREE.Mesh(ig,eIris));
+  var pu=ell(eg,ePup,0,0,ER*1.0,.006,.024,.0055);
+  ell(eg,eHl,.01,.012,ER*1.03,.005,.005,.0035);
+  var lu=new THREE.Mesh(new THREE.SphereGeometry(RL,32,12,0,Math.PI*2,0,thU),skinM);lu.geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(lu.geometry.attributes.position.count*3).fill(.95),3));lu.castShadow=true;eg.add(lu);
+  var ll=new THREE.Mesh(new THREE.SphereGeometry(RL,32,10,0,Math.PI*2,Math.PI-thL,thL),skinM);ll.geometry.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(ll.geometry.attributes.position.count*3).fill(.95),3));ll.castShadow=true;eg.add(ll);
+  var ru=new THREE.TorusGeometry(RL*Math.sin(thU),.0048,8,44);ru.rotateX(Math.PI/2);var rum=new THREE.Mesh(ru,skinM);rum.position.y=RL*Math.cos(thU);ru.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(ru.attributes.position.count*3).fill(1.05),3));eg.add(rum);
+  var rl=new THREE.TorusGeometry(RL*Math.sin(thL),.0042,8,44);rl.rotateX(Math.PI/2);var rlm=new THREE.Mesh(rl,skinM);rlm.position.y=-RL*Math.cos(thL);rl.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(rl.attributes.position.count*3).fill(1.05),3));eg.add(rlm);
+  // lỗ mũi: hõm tối nằm sâu trong cánh mũi
+  var nz=ell(h,dkM,sx*.068,.116,.478,.012,.009,.02);nz.rotation.set(0,sx*.3,0);
+ });
+ // --- sừng: gốc loe to hòa vào sọ, dẹt theo bề ngang, thon dần, gờ vòng khía, ngả ra sau, hai nhánh phụ như gạc ---
+ var hornC=function(t){return [.7+.3*t,.6+.3*t,.4+.22*t];};
+ [-1,1].forEach(function(sx){
+  var HP=[[.085,.14,-.03],[.105,.19,-.06],[.125,.245,-.11],[.14,.295,-.19],[.14,.328,-.29],[.125,.342,-.38],[.105,.34,-.46],[.09,.325,-.52]].map(function(p){return [sx*p[0],p[1],p[2]];}),
+   rf=function(t){return (.036*Math.pow(1-t,1.2)+.006+.021*Math.exp(-t*12))*(1+.09*Math.sin(t*58)*(1-t*.6));};
+  var hc=limb(A,skinM,HP,{seg:80,rn:14,up:V(0,0,1),ra:function(t){return rf(t)*1.12;},rb:function(t){return rf(t)*.84;},col:hornC});
+  var p1=hc.getPointAt(.45),p2=hc.getPointAt(.72);
+  limb(A,skinM,[[p1.x,p1.y-.01,p1.z],[p1.x+sx*.028,p1.y+.045,p1.z+.055],[p1.x+sx*.045,p1.y+.1,p1.z+.09],[p1.x+sx*.05,p1.y+.15,p1.z+.1]],{seg:20,rn:10,up:V(0,0,1),ra:function(t){return .017*Math.pow(1-t,.9)+.003;},col:hornC});
+  limb(A,skinM,[[p2.x,p2.y-.008,p2.z],[p2.x+sx*.018,p2.y+.035,p2.z-.02],[p2.x+sx*.028,p2.y+.08,p2.z-.04]],{seg:14,rn:8,up:V(0,0,1),ra:function(t){return .011*Math.pow(1-t,.9)+.0025;},col:hornC});
+  // --- râu: gốc dày ở gò ria mép, dẹt, thon dần, uốn sóng bay ra sau, hơi xoắn ---
+  var wc=function(t){return [.78+.3*t,.66+.3*t,.42+.26*t];};
+  limb(A,skinM,[[.095,.0,.35],[.2,.02,.42],[.34,.07,.4],[.48,.12,.28],[.6,.1,.1],[.7,.04,-.1],[.8,.0,-.3],[.92,.06,-.46],[1.04,.13,-.58]].map(function(p){return [sx*p[0],p[1],p[2]];}),{seg:80,rn:8,up:V(0,1,0),ra:function(t){return .0105*Math.pow(1-t,1.0)+.0026;},rb:function(t){return .0075*Math.pow(1-t,1.0)+.002;},tw:function(t){return t*2.2;},col:wc});
+  limb(A,skinM,[[.1,-.02,.33],[.19,-.07,.38],[.31,-.12,.32],[.4,-.19,.2],[.45,-.27,.04],[.5,-.32,-.12],[.57,-.3,-.26]].map(function(p){return [sx*p[0],p[1],p[2]];}),{seg:56,rn:8,up:V(0,1,0),ra:function(t){return .008*Math.pow(1-t,1.0)+.0022;},rb:function(t){return .006*Math.pow(1-t,1.0)+.0018;},tw:function(t){return t*1.6;},col:wc});
+  // --- mày lửa phía sau mắt (gốc chôn trong gờ mày) + vây má ngọn lửa ---
+  blade(A,skinM,[[sx*.09,.125,.2],[sx*.14,.17,.13],[sx*.185,.195,.05],[sx*.215,.2,-.03]],.02,.007,V(0,1,0),18);
+  for(k=0;k<3;k++)blade(A,skinM,[[sx*.12,.0-.01*k,-.05],[sx*(.19+.03*k),.03-.03*k,-.12],[sx*(.27+.04*k),.05-.06*k,-.24],[sx*(.31+.06*k),.07-.09*k,-.4-.05*k]],.018-.004*k,.006,V(0,1,0),22);
+ });
+ // --- bờm dài bồng bềnh: nhiều lớp lọn mảnh, sóng lớn chậm, phồng lên rồi buông xuôi, chân hẹp chôn trong sọ ---
+ var LAY=[{n:12,D:.45,w:.022,z:-.105},{n:12,D:.68,w:.026,z:-.14},{n:11,D:.95,w:.03,z:-.175},{n:10,D:1.22,w:.033,z:-.21},{n:8,D:1.5,w:.035,z:-.24}];
+ LAY.forEach(function(L,li){for(k=0;k<L.n;k++){var an=(-78+k*156/(L.n-1)+(li%2?6:0))*Math.PI/180,sa=Math.sin(an),ca=Math.cos(an),bx=sa*(.104-li*.003),by=ca*.088+.03,bz=L.z,ph=k*1.9+li*1.3,pts=[],dd=L.D*(.8+.2*Math.cos(k*2.3+li)),amp=.035+.012*li;
+   for(var m=0;m<=8;m++){var u=m/8;pts.push([bx+sa*(.05+.2*u*u)*(1+li*.18)+amp*Math.sin(u*3.6+ph)*u,by+ca*.09*Math.sin(u*Math.PI*.8)*(1+.2*li)-(.015+.05*li)*u*u+.05*Math.sin(u*2.6+ph*.7)*u+.05*u*u*u,bz-dd*u]);}
+   blade(A,skinM,pts,L.w,.0075,V(ca,-sa,0),64,gcol([.5,.4,.25],[1.14,1.06,.84]));}});
+ // --- râu cằm ---
+ for(k=-2;k<=2;k++)blade(AJ,skinM,[[k*.026,-.05,.3-Math.abs(k)*.03],[k*.034,-.13,.22-Math.abs(k)*.02],[k*.05,-.22,.1],[k*.07,-.28,-.06]],.022,.009,V(1,0,0),20);
+ A.flush();AJ.flush();
+ return h;}
+// vảy dựng thật: hàng nghìn mảnh vảy hình vòm xếp lợp ngói dọc thân, mép hướng về phía đuôi
+function scaleCoat(g,cv,rf,t0,t1,step){
+ var M=300,Ts=[],Ns=[],Nv=V(0,0,1),i,k,j,Lt=cv.getLength(),n=Math.floor((t1-t0)*Lt/step),mats=[],cols=[];
+ for(i=0;i<=M;i++){var T=cv.getTangentAt(i/M);Nv=Nv.clone().sub(T.clone().multiplyScalar(Nv.dot(T)));if(Nv.lengthSq()<1e-6)Nv=V(0,1,0);Nv.normalize();Ts.push(T);Ns.push(Nv);}
+ var mt=new THREE.Matrix4(),sm=new THREE.Matrix4(),col=new THREE.Color();
+ for(k=0;k<=n;k++){var t=t0+(t1-t0)*k/n,ix=Math.round(t*M),T=Ts[ix],N=Ns[ix],Bv=T.clone().cross(N),P=cv.getPointAt(t),r=rf(t),ar=Math.max(8,Math.round(2*Math.PI*r/.07));
+  for(j=0;j<ar;j++){var ph=(j+(k%2)*.5)/ar*Math.PI*2,d=N.clone().multiplyScalar(Math.cos(ph)).add(Bv.clone().multiplyScalar(Math.sin(ph)));
+   var ny=d.clone().add(T.clone().multiplyScalar(.45)).normalize(),zz=T.clone().negate();zz.sub(ny.clone().multiplyScalar(zz.dot(ny))).normalize();var xx=ny.clone().cross(zz);
+   var w=2*Math.PI*r/ar*.62;mt.makeBasis(xx,ny,zz);sm.makeScale(w,w*.42,step*.95);mt.multiply(sm);mt.setPosition(P.x+d.x*r*.97,P.y+d.y*r*.97,P.z+d.z*r*.97);
+   mats.push(mt.clone());var v=.82+.18*Math.random();col.setRGB(v,v*.97,v*.9);cols.push(col.clone());}}
+ var im=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,5,0,Math.PI*2,0,Math.PI/2),scM,mats.length);
+ for(i=0;i<mats.length;i++){im.setMatrixAt(i,mats[i]);im.setColorAt(i,cols[i]);}
+ im.castShadow=true;g.add(im);}
+function dragon(x,z,mir){
+ var g=new THREE.Group(),sc=.9,YO=.27;g.position.set(x,.21,z);g.scale.set(mir*sc,sc,sc);root.add(g);
+ // đế đá + đài sen
+ var b1=new THREE.Mesh(new THREE.CylinderGeometry(.47,.5,.12,36),M.stone);b1.position.y=.06;b1.castShadow=b1.receiveShadow=true;g.add(b1);
+ var b2=new THREE.Mesh(new THREE.CylinderGeometry(.4,.45,.1,36),M.stone);b2.position.y=.17;b2.castShadow=true;g.add(b2);
+ var tp=new THREE.Mesh(new THREE.TorusGeometry(.44,.025,8,36),goldM);tp.rotation.x=Math.PI/2;tp.position.y=.12;g.add(tp);
+ for(var k=0;k<16;k++){var an=k/16*Math.PI*2,pt=ell(g,petM,Math.sin(an)*.4,.2,Math.cos(an)*.4,.075,.13,.028);pt.rotation.order='YXZ';pt.rotation.set(-.7,an,0);}
+ for(k=0;k<12;k++){an=(k+.5)/12*Math.PI*2;pt=ell(g,petM,Math.sin(an)*.3,.25,Math.cos(an)*.3,.06,.1,.024);pt.rotation.order='YXZ';pt.rotation.set(-.55,an,0);}
+ // đường xương sống của rồng: đuôi cuộn ở chân -> thân uốn chữ S -> cổ cong hướng vào giữa
+ var raw=[[-.1,.1,.3],[-.28,.12,.1],[-.22,.18,-.12],[.05,.26,-.25],[.3,.38,-.05],[.28,.55,.2],[0,.72,.28],[-.28,.95,.15],[-.3,1.2,-.05],[-.05,1.4,-.2],[.25,1.6,-.12],[.32,1.82,.08],[.15,2.02,.2],[-.1,2.2,.15],[-.3,2.36,.1],[-.5,2.43,.15]];
+ var cv=new THREE.CatmullRomCurve3(raw.map(function(p){return V(p[0]*1.3,p[1]+YO,p[2]*1.3);}));
+ var RP=[[0,.04],[.12,.1],[.3,.17],[.5,.215],[.68,.2],[.85,.15],[1,.13]];
+ var rf=function(t){for(var i=0;i<RP.length-1;i++)if(t<=RP[i+1][0]){var u=(t-RP[i][0])/(RP[i+1][0]-RP[i][0]);u=u*u*(3-2*u);return RP[i][1]+(RP[i+1][1]-RP[i][1])*u;}return RP[RP.length-1][1];};
+ sweep(g,cv,rf,240,18,bodyM);
+ scaleCoat(g,cv,rf,.02,.985,.05);
+ var tp0=cv.getPointAt(0);for(var tk=-2;tk<=2;tk++)tube(g,[[tp0.x,tp0.y,tp0.z],[tp0.x+.05*tk-.05,tp0.y+.07,tp0.z+.05*tk],[tp0.x+.13*tk-.16,tp0.y+.16,tp0.z+.09*tk+.04]],.024,goldM,[1,.05]);
+ // vây lưng dạng lửa dọc sống lưng, to dần về phía cổ
+ var Bp=V(1,0,0);
+ for(var t=.05;t<=.97;t+=.022){var P=cv.getPointAt(t),T=cv.getTangentAt(t),Bx=T.y,By=-T.x,bl=Math.hypot(Bx,By);if(bl>.25)Bp.set(Bx/bl,By/bl,0);
+  var sz=.08+.14*t,dir=Bp.clone().multiplyScalar(.85).add(T.clone().multiplyScalar(-.6)),pos=P.clone().add(Bp.clone().multiplyScalar(rf(t)*.92));
+  cone(g,goldM,.04+.025*t,sz,pos.add(dir.clone().normalize().multiplyScalar(sz*.45)),dir,.45);}
+ // chân + móng: hai chân trước vươn vào giữa, hai chân sau bám đế
+ function belly(t){var P=cv.getPointAt(t),T=cv.getTangentAt(t),bl=Math.hypot(T.y,T.x)||1,Bq=V(T.y/bl,-T.x/bl,0);return P.clone().add(Bq.multiplyScalar(-rf(t)*.7));}
+ var S1=belly(.78),S2=belly(.42);
+ leg(g,S1,[[0,0,0],[-.12,-.1,.08],[-.26,-.06,.15],[-.36,.02,.17]],.075,1);
+ leg(g,S1,[[0,0,0],[-.1,-.08,.06],[-.2,-.03,.1],[-.28,.03,.11]],.065,-1);
+ leg(g,S2,[[0,0,0],[-.1,-.1,.06],[-.2,-.17,.1],[-.27,-.2,.12]],.075,1);
+ leg(g,S2,[[0,0,0],[-.1,-.1,.06],[-.18,-.16,.1],[-.24,-.19,.1]],.065,-1);
+ // đầu rồng ở cuối cổ, quay vào giữa và hơi hướng ra trước, miệng há
+ var hd=dragonHead(),he=cv.getPointAt(1);hd.scale.setScalar(1.3);hd.position.set(he.x-.06,he.y+.015,he.z+.045);hd.rotation.order='YXZ';hd.rotation.set(.14,-1.2,0);g.add(hd);
+ return g;}
+dragon(2.25,2.3,1);dragon(-2.25,2.3,-1);
 lean(5.8,1.8,.52,.6,0,2.4,0);
 M.fas=mat(0x5a4636,.8);
 var by=3.04;box(4.2,.1,.1,M.dark,0,by+1.05,.6);box(4.2,.08,.08,M.dark,0,by+.15,.6);
