@@ -284,7 +284,7 @@ box(1.8,3,3.8,M.white,-13.75,1.5,4.5,ga);box(1.9,2.3,2,M.dark,-13.75,1.15,4.5,ga
 hip(5.8,3.8,1.3,.5,-13.75,3.0,4.5,ga-Math.PI/2);
 
 // ---------- main house (14 wide, 3 floors) ----------
-var Z=-3.5;
+var Z=-3.5,HOUSE_UP=.7,houseStart=root.children.length;
 box(16,.35,9,M.stone,0,.17,Z);
 box(14,2.6,7,M.white,0,1.65,Z);
 box(13.4,.12,7,M.deck(13.4/1.2,7/1.2),0,2.9,Z);
@@ -295,7 +295,41 @@ box(8.6,2.0,3.8,M.dark,0,6.45,-4.1);
 hip(10.6,5.6,1.7,.9,0,7.45,-4.1,0,[[-4.3,-1.9],[4.3,-1.9],[4.3,1.9],[-4.3,1.9]],0);
 hip(14.8,7.4,1.3,.7,0,5.4,-4.1,0,[[-5.9,-2.9],[5.9,-2.9],[5.9,3.1],[1.7,3.1],[1.7,1.7],[-1.7,1.7],[-1.7,3.1],[-5.9,3.1]],.05);
 var D=mat(0x34383e);
-box(2.6,.14,1.4,D,0,.42,.7);box(2.6,.14,2.1,D,0,.28,1.05);box(6.0,.14,2.8,D,0,.14,1.4);
+// ---------- bậc thềm: granite tối, mũi bậc đá sáng, đèn hắt, chạm chim Lạc và trống đồng Đông Sơn ----------
+var window_steps;
+(function(){var GOLD='#d9b368',BG='#1d2025';
+ var gran=new THREE.MeshStandardMaterial({color:0x2c3036,roughness:.28,metalness:.2,envMap:ENV,envMapIntensity:.6}),
+  nose=new THREE.MeshStandardMaterial({color:0xcfc6b2,roughness:.45}),
+  led=new THREE.MeshStandardMaterial({color:0xffd58a,emissive:0xffb24a,emissiveIntensity:.9});
+ function bird(g,x,y,k){g.save();g.translate(x,y);g.scale(k,k);g.fillStyle=GOLD;g.beginPath(); // chim Lạc bay
+  g.moveTo(62,-4);g.lineTo(22,-3);g.quadraticCurveTo(12,-8,2,-5);g.quadraticCurveTo(-4,-22,-30,-28);g.quadraticCurveTo(-14,-14,-14,-2);
+  g.lineTo(-58,6);g.lineTo(-34,7);g.lineTo(-52,18);g.lineTo(-10,7);g.quadraticCurveTo(8,12,22,2);g.lineTo(62,-4);g.fill();
+  g.strokeStyle=GOLD;g.lineWidth=2.5;g.beginPath();g.moveTo(20,-5);g.quadraticCurveTo(8,-20,-8,-22);g.stroke();g.restore();}
+ function band(n){return cvs(1024,64,function(g,w,h){g.fillStyle=BG;g.fillRect(0,0,w,h);g.fillStyle=GOLD;
+  g.fillRect(0,2,w,4);g.fillRect(0,58,w,4);
+  for(var x=8;x<w;x+=22){g.beginPath();g.moveTo(x-9,56);g.lineTo(x,47);g.lineTo(x+9,56);g.fill();}   // răng cưa
+  for(var i=0;i<n;i++)bird(g,(i+.5)*w/n,30,.62);});}
+ function face(t,w,h,y,z){var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.4,metalness:.35,envMap:ENV,envMapIntensity:.6,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.12}));
+  m.position.set(0,y,z);root.add(m);}
+ function step(w,depth,top,h,n){box(w,top,depth,gran,0,top/2,depth/2);
+  box(w+.08,.03,.12,nose,0,top-.012,depth-.03);box(w-.1,.012,.02,led,0,top-.034,depth+.008);
+  face(band(n),w-.12,h-.035,top-h/2-.018,depth+.004);}
+ // nhóm bậc thềm (dựng sau khi nâng nhà)
+ window_steps=function(){
+ step(2.6,1.05,.51+HOUSE_UP,.15,6);step(3.0,1.4,.36+HOUSE_UP,.15,7);step(6.0,3.1,.21+HOUSE_UP,.18,12);
+ [[5.2,3.55,.73],[4.9,4.0,.55],[4.6,4.45,.37],[4.3,4.9,.19]].forEach(function(q){step(q[0],q[1],q[2],.18,10);});
+ // mặt trống đồng đặt trên thềm
+ var drum=cvs(512,512,function(g){var C=256,i,a;g.translate(C,C);g.fillStyle=BG;g.beginPath();g.arc(0,0,254,0,6.3);g.fill();
+  g.strokeStyle=GOLD;g.fillStyle=GOLD;
+  [250,236,200,190,124,112,80,72].forEach(function(r,i){g.lineWidth=i%2?3:6;g.beginPath();g.arc(0,0,r,0,6.3);g.stroke();});
+  g.beginPath();for(i=0;i<28;i++){a=i*Math.PI/14;var r=i%2?30:70;g[i?'lineTo':'moveTo'](Math.cos(a)*r,Math.sin(a)*r);}g.fill();   // mặt trời 14 tia
+  for(i=0;i<40;i++){g.save();g.rotate(i*Math.PI/20);g.beginPath();g.moveTo(-12,-236);g.lineTo(0,-204);g.lineTo(12,-236);g.fill();g.restore();}
+  for(i=0;i<24;i++){a=i*Math.PI/12;g.lineWidth=3;g.beginPath();g.arc(Math.cos(a)*96,Math.sin(a)*96,9,0,6.3);g.stroke();g.beginPath();g.arc(Math.cos(a)*96,Math.sin(a)*96,3,0,6.3);g.fill();}
+  for(i=0;i<8;i++){g.save();g.rotate(-i*Math.PI/4);g.translate(0,-157);g.scale(-1,1);bird(g,0,0,.85);g.restore();}});
+ var dm=new THREE.Mesh(new THREE.CircleGeometry(.75,64),new THREE.MeshStandardMaterial({map:drum,roughness:.35,metalness:.45,envMap:ENV,envMapIntensity:.8,emissive:0xffffff,emissiveMap:drum,emissiveIntensity:.1}));
+ dm.rotation.x=-Math.PI/2;dm.position.set(0,.214+HOUSE_UP,2.25);dm.receiveShadow=true;root.add(dm);
+ };
+})();
 box(3.8,2.4,.1,M.dark,0,1.55,.03);box(1.1,2.1,.06,M.warm,0,1.45,.1);
 [-1.5,-.8,.8,1.5].forEach(function(x){box(.6,2.15,.08,M.door,x,1.45,.12);box(.05,2.15,.1,M.white,x+(x<0?.32:-.32),1.45,.14);});
 // ===== hai tượng rồng vàng đứng uốn lượn trên đế sen, đầu quay vào giữa (thay cho hai cột) =====
@@ -537,9 +571,15 @@ wins(0,1,[-3.6,3.6],1.7,1.4,1.6);wins(-1,1,[-3.6,3.6],4.2,1.4,1.5);wins(-2.4,1,[
 wins(-7,-1,[-4.5,-1.5,1.5,4.5],1.7,1.4,1.6);wins(-6.9,-1,[-3.3,0,3.3],4.2,1.4,1.5);wins(-6.1,-1,[-3.3,-1.65,0,1.65,3.3],6.45,1.1,1.5);
 [-3.6,3.6].forEach(function(x){box(3.4,.5,.06,M.dark,x,3.5,-.95);});
 
+// ---------- nâng móng: đưa cả nhà chính lên cao, thêm khối móng đá và bậc thềm ----------
+(function(){var house=new THREE.Group();root.children.slice(houseStart).forEach(function(o){house.add(o);});house.position.y=HOUSE_UP;root.add(house);
+ box(16,HOUSE_UP,9,M.stone,0,HOUSE_UP/2,Z);
+ box(16.14,.09,9.14,mat(0xcfc6b2,.5),0,HOUSE_UP-.045,Z);box(16.14,.12,9.14,mat(0x2c3036,.4),0,.06,Z);
+ window_steps();})();
+
 // ---------- rocks & trees ----------
 for(var i=0;i<18;i++){var r=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.4,.9)),M.rock);
- r.position.set(rnd(-12,12),.3,rnd(2,6.5));if(Math.abs(r.position.x)<2.2)r.position.x+=5;
+ r.position.set(rnd(-12,12),.3,rnd(2,6.5));if(Math.abs(r.position.x)<3.8)r.position.x+=r.position.x<0?-4:4;
  r.scale.y=.7;r.rotation.set(rnd(0,3),rnd(0,3),0);r.castShadow=true;scene.add(r);}
 function big(x,z,s){var g=new THREE.Group(),t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,2.6,6),M.dark);t.position.y=1.3;g.add(t);
  for(var i=0;i<3;i++){var c=new THREE.Mesh(new THREE.SphereGeometry(rnd(1.6,2.4),10,8),[M.g1,M.g2,M.g3][i]);c.position.set(rnd(-.9,.9),3.2+i*.7,rnd(-.9,.9));c.castShadow=true;g.add(c);}
@@ -552,7 +592,7 @@ var LOW=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 var LEAF_DENSITY=LOW?.55:1;          // 1 = đầy đủ; giảm nếu máy yếu
 var LEAF_LEN=[.032,.046];            // chiều dài lá (đơn vị mô hình, cây cao ~0.64)
 var LEAF_ASPECT=.56;                 // rộng/dài
-var TREE_SPOTS=[[-10.5,3,8],[10.5,3,8],[-11,-5.5,8],[11,-5.5,8],[-6,6,5],[6,6,5]]; // 6 cây trong sân: x, z, tỉ lệ
+var TREE_SPOTS=[[10.5,3,8],[-11,-5.5,8],[11,-5.5,8],[-6,6,5],[6,6,5]]; // 5 cây trong sân: x, z, tỉ lệ
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function b64u8(s){var r=atob(s),n=r.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=r.charCodeAt(i);return u;}
 function b64tex(s,after){var im=new Image(),t=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;im.onload=function(){t.needsUpdate=true;};im.src='data:image/jpeg;base64,'+s;return t;}
@@ -718,6 +758,7 @@ var carveT=cvs(512,224,function(g){carve(g,'#21160f','#8f6c45');}),carveB=cvs(51
 var carveM=new THREE.MeshStandardMaterial({map:carveT,bumpMap:carveB,bumpScale:.035,roughness:.5,metalness:.15,envMap:ENV,envMapIntensity:.5});
 var clodG=new THREE.DodecahedronGeometry(1,0),dryG=new THREE.CircleGeometry(.7,6),clodM=mat(0x2c1c10,1),pebM=mat(0x8d8274,.8),
  dryM=new THREE.MeshStandardMaterial({color:0x9a7430,roughness:.8,side:THREE.DoubleSide});
+var flowerA=new THREE.MeshStandardMaterial({color:0xff6f91,emissive:0x551020,roughness:.6}),flowerB=new THREE.MeshStandardMaterial({color:0xffd23f,emissive:0x4a3300,roughness:.6});
 function planter(x,z,s){var r=Math.max(1.3,s*.25),i;BED.push([x,z,r+.2]);
  var pr=[[r-.22,0],[r,0],[r,.36],[r+.08,.38],[r+.08,.5],[r-.22,.5],[r-.22,.3]].map(function(q){return new THREE.Vector2(q[0],q[1]);});
  var w=new THREE.Mesh(new THREE.LatheGeometry(pr,8),bedM);w.position.set(x,0,z);w.castShadow=w.receiveShadow=true;scene.add(w);
@@ -738,6 +779,7 @@ function planter(x,z,s){var r=Math.max(1.3,s*.25),i;BED.push([x,z,r+.2]);
    o.scale.set(q,flat?q*1.8:q*.7,q);o.updateMatrix();im.setMatrixAt(j,o.matrix);}
   im.castShadow=im.receiveShadow=true;scene.add(im);}
  scatter(clodG,clodM,Math.round(r*r*70),.04,.405,false);
+ scatter(clodG,flowerA,Math.round(r*r*11),.045,.47,false);scatter(clodG,flowerB,Math.round(r*r*8),.038,.47,false);
  scatter(clodG,pebM,Math.round(r*r*6),.035,.41,false);
  scatter(dryG,dryM,Math.round(r*r*9),.075,.435,true);
  for(i=0;i<28;i++){var a=Math.random()*6.283,d=(.8+Math.random()*.15)*(r-.25),t=new THREE.Mesh(new THREE.ConeGeometry(.035,.12+Math.random()*.12,4),grassM);
@@ -760,6 +802,24 @@ scene.add(leafMesh);
 
 for(var i=0;i<60;i++){var a=rnd(0,6.28),d=rnd(26,52);big(Math.cos(a)*d,Math.sin(a)*d,rnd(.8,1.5));}
 
+// ---------- trang trí: đèn lồng, lan can đá, cánh hoa rơi, bầu trời ----------
+var redM=new THREE.MeshStandardMaterial({color:0xd3261b,emissive:0xd8431c,emissiveIntensity:.35,roughness:.45}),gM=new THREE.MeshStandardMaterial({color:0xe2b650,roughness:.3,metalness:.7,envMap:ENV});
+function put(geo,m,x,y,z){var o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o;}
+[-6.6,-5.2,-3.8,3.8,5.2,6.6].forEach(function(x){var y=2.3+HOUSE_UP,z=.45;
+ put(new THREE.SphereGeometry(.2,20,14),redM,x,y,z).scale.y=.85;
+ [-.17,.17].forEach(function(d){put(new THREE.CylinderGeometry(.09,.09,.05,14),gM,x,y+d,z);});
+ put(new THREE.CylinderGeometry(.008,.008,.3,6),gM,x,y+.33,z);put(new THREE.CylinderGeometry(.015,.05,.22,8),redM,x,y-.3,z);});
+var whiteM=mat(0xe6e0d0,.5),T0=.21+HOUSE_UP;
+[-2.85,2.85].forEach(function(x){[1.55,2.15,2.75].forEach(function(z){
+  put(new THREE.BoxGeometry(.13,.5,.13),whiteM,x,T0+.25,z);put(new THREE.SphereGeometry(.085,12,10),gM,x,T0+.57,z).scale.y=1.3;});
+ put(new THREE.BoxGeometry(.09,.07,1.35),whiteM,x,T0+.43,2.15);put(new THREE.BoxGeometry(.05,.22,1.3),whiteM,x,T0+.16,2.15);});
+var petals=(function(){var n=260,P=new Float32Array(n*3),i;for(i=0;i<n;i++){P[i*3]=rnd(-15,15);P[i*3+1]=rnd(0,8);P[i*3+2]=rnd(-10,9);}
+ var g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
+ var pt=new THREE.Points(g,new THREE.PointsMaterial({color:0xffa9bd,size:.09}));pt.frustumCulled=false;scene.add(pt);
+ (function fall(){requestAnimationFrame(fall);var t=performance.now()/1000,j;for(j=0;j<n;j++){P[j*3+1]-=.008;P[j*3]+=Math.sin(t+j)*.004;if(P[j*3+1]<.05)P[j*3+1]=8;}g.attributes.position.needsUpdate=true;})();return pt;})();
+function skyTex(top,bottom){return cvs(4,256,function(g){var gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,top);gr.addColorStop(.75,bottom);g.fillStyle=gr;g.fillRect(0,0,4,256);});}
+var daySky=skyTex('#5e9fe0','#ffe6c4'),nightSky=skyTex('#050816','#24305a');
+
 // ---------- light, day/night, controls ----------
 var hemi=new THREE.HemisphereLight(0xffffff,0xb9bcc0,1.0);scene.add(hemi);
 var sun=new THREE.DirectionalLight(0xffffff,.7);sun.position.set(14,26,18);sun.castShadow=true;
@@ -767,9 +827,9 @@ sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0006;var sc=sun.shadow.camer
 var rim=new THREE.DirectionalLight(0xbfd6ff,.55);rim.position.set(-22,16,-14);scene.add(rim);
 var lamp=new THREE.PointLight(0xffa640,0,26);lamp.position.set(0,3,5);scene.add(lamp);
 var night=false;
-function apply(){var sky=night?0x0e1426:0xbfdcee;[tileM,edgeM,ridgeM,capM].forEach(function(m){m.envMapIntensity=night?.25:1;});scene.background=new THREE.Color(sky);scene.fog=new THREE.Fog(sky,65,140);
- sun.intensity=night?.12:1.05;rim.intensity=night?.08:.55;sun.color.set(night?0x8fa5ff:0xfff4e0);hemi.intensity=night?.25:.8;lamp.intensity=night?1.8:0;
- M.glass.emissiveIntensity=night?1.3:0;M.lan.emissiveIntensity=night?1.6:.2;M.amb.emissiveIntensity=night?1.8:.35;document.getElementById('night').textContent=night?'☀️ Ngày':'🌙 Đêm';}
+function apply(){var sky=night?0x1b2444:0xeedfcb;[tileM,edgeM,ridgeM,capM].forEach(function(m){m.envMapIntensity=night?.25:1;});scene.background=night?nightSky:daySky;scene.fog=new THREE.Fog(sky,65,140);
+ sun.intensity=night?.12:1.05;rim.intensity=night?.08:.55;sun.color.set(night?0x8fa5ff:0xffe4b8);hemi.intensity=night?.25:.8;lamp.intensity=night?1.8:0;
+ redM.emissiveIntensity=night?1.4:.3;M.glass.emissiveIntensity=night?1.3:0;M.lan.emissiveIntensity=night?1.6:.2;M.amb.emissiveIntensity=night?1.8:.35;document.getElementById('night').textContent=night?'☀️ Ngày':'🌙 Đêm';}
 apply();
 document.getElementById('night').onclick=function(){night=!night;apply();};
 var th=0,ph=.62,dist=48,pts={},pd=0,el=renderer.domElement;
@@ -778,6 +838,9 @@ el.addEventListener('pointerdown',function(e){el.setPointerCapture(e.pointerId);
 // ---------- góc nhìn thứ nhất ----------
 var walk=false,px=0,pz=7,yaw=0,pitch=.08,keys={},last=performance.now();
 var YARD=[[-15.5,2.5],[-14,-1],[-15,-6],[-10,-11],[10,-11],[15,-6],[14,-1],[15.5,1.5],[15,5],[9,8.5],[-7,8.5],[-12,6.5]];
+var eyeG=0;
+function groundY(x,z){var ax=Math.abs(x),T=[[1.3,1.05,1.21],[1.5,1.4,1.06],[3,3.1,.91],[2.6,3.55,.73],[2.45,4,.55],[2.3,4.45,.37],[2.15,4.9,.19]];
+ for(var i=0;i<T.length;i++)if(ax<T[i][0]&&z<T[i][1]&&z>0)return T[i][2];return 0;}
 function canStand(x,z){var inside=false,i,j;
  for(i=0,j=YARD.length-1;i<YARD.length;j=i++){var a=YARD[i],b=YARD[j];
   if((a[1]>z)!=(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])inside=!inside;
@@ -811,8 +874,8 @@ addEventListener('resize',function(){W=innerWidth;H0=innerHeight;renderer.setSiz
  if(walk){var mf=(keys.f?1:0)-(keys.b?1:0),mr=(keys.r?1:0)-(keys.l?1:0),v=4*dt,
    nx=px+(Math.sin(yaw)*mf+Math.cos(yaw)*mr)*v,nz=pz+(-Math.cos(yaw)*mf+Math.sin(yaw)*mr)*v;
   if(canStand(nx,pz))px=nx;if(canStand(px,nz))pz=nz;
-  cam.position.set(px,1.5,pz);
-  cam.lookAt(px+Math.sin(yaw)*Math.cos(pitch),1.5+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch));}
+  eyeG+=(groundY(px,pz)-eyeG)*Math.min(1,dt*10);var ey=1.5+eyeG;cam.position.set(px,ey,pz);
+  cam.lookAt(px+Math.sin(yaw)*Math.cos(pitch),ey+Math.sin(pitch),pz-Math.cos(yaw)*Math.cos(pitch));}
  else{cam.position.set(Math.sin(th)*Math.sin(ph)*dist,Math.cos(ph)*dist+3,Math.cos(th)*Math.sin(ph)*dist);cam.lookAt(0,2,-1);}
  renderer.render(scene,cam);})();
 })();
