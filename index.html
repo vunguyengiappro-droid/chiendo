@@ -1085,7 +1085,7 @@ el.addEventListener('pointerdown',function(e){el.setPointerCapture(e.pointerId);
 // >>> DÁN LINK file bể cá trên GitHub vào giữa hai dấu nháy <<<
 var BE_CA_URL='https://vunguyengiappro-droid.github.io/v1/';
 var TANK={size:4.6,base:.4,wall:.55}; // chiều ngang bể, độ cao bệ, khoảng hở với tường
-var tankQ=[],tankNight=false,tankTick=null;
+var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
 (function(){
  var captured,ready=false,els={};
  function el(id){return els[id]||(els[id]={a:{'aria-pressed':id=='bN'?'false':'true'},getAttribute:function(k){return this.a[k];},setAttribute:function(k,v){this.a[k]=String(v);},remove:function(){ready=true;}});}
@@ -1093,7 +1093,10 @@ var tankQ=[],tankNight=false,tankTick=null;
  // nhận cả link GitHub Pages, link file trên github.com, hoặc link repo
  function rawLink(u){u=u.trim().split(/[?#]/)[0];var m=u.match(/^https:\/\/github\.com\/([^\/]+)\/([^\/]+?)(?:\.git)?(?:\/(?:blob|raw)\/(.+?))?\/?$/);
   return m?'https://raw.githubusercontent.com/'+m[1]+'/'+m[2]+'/'+(m[3]||'HEAD/index.html'):u;}
- function fail(e){document.getElementById('tip').textContent='Không tải được bể cá: '+e.message;}
+ var stat=document.body.appendChild(document.createElement('div'));
+ stat.style.cssText='position:fixed;left:8px;right:8px;top:calc(34px + env(safe-area-inset-top,0px));text-align:center;font:13px sans-serif;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:9';
+ stat.textContent='Đang tải bể cá…';tankStat=stat;
+ function fail(e){stat.textContent='Không tải được bể cá: '+e.message;}
  if(!BE_CA_URL.trim())return;
  window.createImageBitmap=undefined;
  var url=rawLink(BE_CA_URL),data=null;
@@ -1125,7 +1128,9 @@ var tankQ=[],tankNight=false,tankTick=null;
   var G=new THREE.Group(),lights=[];
   sc.children.slice().forEach(function(o){if(o.isLight)sc.remove(o);else G.add(o);});
   var box3=new THREE.Box3();G.updateMatrixWorld(true);
-  G.traverse(function(o){if(o.isMesh){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();box3.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});
+  var v=new THREE.Vector3();
+  G.traverse(function(o){if(!o.isMesh||o.isInstancedMesh||o.material.isShaderMaterial)return;var P=o.geometry.attributes.position,I=o.geometry.index,n=I?I.count:P.count;
+   for(var j=0;j<n;j++)box3.expandByPoint(v.fromBufferAttribute(P,I?I.getX(j):j).applyMatrix4(o.matrixWorld));});
   var dim=box3.getSize(new THREE.Vector3()),mid=box3.getCenter(new THREE.Vector3()),k=TANK.size/Math.max(dim.x,dim.z);
   G.traverse(function(o){var m=o.material;if(!m)return;
    if(o.isPoints)m.size*=k;
@@ -1142,7 +1147,7 @@ var tankQ=[],tankNight=false,tankTick=null;
   var H=new THREE.Group();G.scale.setScalar(k);G.position.set(-mid.x*k,TANK.base-box3.min.y*k,-mid.z*k);H.add(G);
   var plinth=new THREE.Mesh(new THREE.BoxGeometry(w*2+.2,TANK.base,dp*2+.2),M.stone);plinth.position.y=TANK.base/2;plinth.castShadow=plinth.receiveShadow=true;H.add(plinth);
   H.position.set(cx,0,cz);H.rotation.y=Math.atan2(nx,nz);scene.add(H);
-  BED.push([cx,cz,Math.max(w,dp)+.3]); // không đi xuyên qua bể
+  tankStat.textContent='';BED.push([cx,cz,Math.max(w,dp)+.3]); // không đi xuyên qua bể
  }
 })();
 
