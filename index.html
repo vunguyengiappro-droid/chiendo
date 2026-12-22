@@ -1113,6 +1113,8 @@ var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
   new Function('THREE',c[0])(THREE);
   var main=c[1];
   main=main.split('varying vec3 p;').join('varying vec3 p,l;').replace('p=(modelMatrix*vec4(position,1.)).xyz;','l=position;p=(modelMatrix*vec4(position,1.)).xyz;').replace('vec2 q=p.xz;','vec2 q=l.xz;');
+  main=main.replace('spout(W,k*sz.y,k*sz.z)},e=>console.error(e)','spout(W,k*sz.y,k*sz.z);document.rongXong=1},e=>{console.error(e);document.rongXong=1}');
+  main=main.replace('m.color.set(0xffec4a)','m.color.set(0xe0ac28)'); // rồng cùng màu vàng với tượng
   var code=main,T=Object.assign({},THREE);
   T.WebGLRenderer=function(){return{setPixelRatio:function(){},setSize:function(){},shadowMap:{},domElement:{},capabilities:renderer.capabilities,render:function(sc){captured=sc;}};};
   T.OrbitControls=function(){this.target=new THREE.Vector3();this.update=function(){};};
@@ -1121,7 +1123,7 @@ var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
   var attached=false,tankN=false;
   tankTick=function(now){
    if((tankN=!tankN)){var q=tankQ.splice(0);q.forEach(function(f){f(now);});}
-   if(ready&&captured&&!attached){attached=true;attach(captured);}
+   if(ready&&doc.rongXong&&captured&&!attached){attached=true;attach(captured);}
    if(attached&&night!==tankNight){tankNight=night;els.bN.onclick();renderer.shadowMap.needsUpdate=true;}
   };
  }).catch(fail);
@@ -1137,8 +1139,8 @@ var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
    if(o.isPoints){m.size*=k*.7;m.opacity*=.5;}
    o.castShadow=false;
    // biệt thự render màu tuyến tính -> đổi màu bể cá cho khớp, không bị tối
-   if(m.map)m.map.encoding=THREE.LinearEncoding;else if(m.isMeshStandardMaterial)m.color.convertLinearToSRGB();
-   if(m.isMeshStandardMaterial){m.envMap=sc.environment;m.envMapIntensity=.5;}
+   if(m.map)m.map.encoding=THREE.LinearEncoding;if(m.isMeshStandardMaterial)m.color.convertLinearToSRGB();
+   if(m.isMeshStandardMaterial){m.envMap=sc.environment;}
    m.needsUpdate=true;});
   // tìm chỗ sát tường cong góc phải: lùi dần từ tường vào sân
   var nx=-.727,nz=-.687,w=dim.x*k/2,dp=dim.z*k/2,cx,cz,t;
