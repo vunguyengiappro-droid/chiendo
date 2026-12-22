@@ -1082,8 +1082,8 @@ var th=0,ph=1.22,dist=innerWidth<innerHeight?100:68,pts={},pd=0,el=renderer.domE
 el.addEventListener('pointerdown',function(e){el.setPointerCapture(e.pointerId);pts[e.pointerId]={x:e.clientX,y:e.clientY};});
 ['pointerup','pointercancel'].forEach(function(n){el.addEventListener(n,function(e){delete pts[e.pointerId];pd=0;});});
 // ---------- BỂ CÁ: tải từ repo GitHub riêng ----------
-// >>> DÁN LINK file bể cá trên GitHub vào giữa hai dấu nháy <<<
-var BE_CA_URL='https://vunguyengiappro-droid.github.io/v1/';
+// file bể cá đặt cùng thư mục với index.html
+var BE_CA_URL='be-ca.html';
 var TANK={size:4.6,base:.4,wall:.55}; // chiều ngang bể, độ cao bệ, khoảng hở với tường
 var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
 (function(){
@@ -1099,7 +1099,7 @@ var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
  function fail(e){stat.textContent='Không tải được bể cá: '+e.message;}
  if(!BE_CA_URL.trim())return;
  window.createImageBitmap=undefined;
- var url=rawLink(BE_CA_URL),data=null;
+ var url=new URL(rawLink(BE_CA_URL),location.href).href,data=null;
  function get(u){return fetch(new URL(u,url)).then(function(r){if(!r.ok)throw new Error(u+' lỗi '+r.status);return r;});}
  function text(u){return get(u).then(function(r){return r.text();});}
  function b64(u){return get(u).then(function(r){return r.blob();}).then(function(b){return new Promise(function(ok){var f=new FileReader();f.onload=function(){ok(f.result.split(',')[1]);};f.readAsDataURL(b);});});}
