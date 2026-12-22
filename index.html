@@ -36,7 +36,7 @@ button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 var W=innerWidth,H0=innerHeight;
 var renderer=new THREE.WebGLRenderer({antialias:true});
 var MOBILE=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-renderer.setPixelRatio(MOBILE?Math.min(devicePixelRatio,2.5):Math.min(Math.max(devicePixelRatio,1)*1.5,2.5));renderer.setSize(W,H0);
+renderer.setPixelRatio(MOBILE?Math.min(devicePixelRatio,1.5):Math.min(Math.max(devicePixelRatio,1)*1.5,2.5));renderer.setSize(W,H0);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 var scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(50,W/H0,.1,300);
 var rnd=function(a,b){return a+Math.random()*(b-a)};
@@ -671,7 +671,7 @@ wins(-7,-1,[-4.5,-1.5,1.5,4.5],1.7,1.4,1.6);wins(-6.9,-1,[-3.3,0,3.3],4.2,1.4,1.
 
 // ---------- rocks & trees ----------
 for(var i=0;i<18;i++){var r=new THREE.Mesh(new THREE.DodecahedronGeometry(rnd(.4,.9)),M.rock);
- r.position.set(rnd(-12,12),.3,rnd(2,6.5));if(Math.hypot(r.position.x-12,r.position.z-5.8)<3.6)continue;if(Math.abs(r.position.x)<3.8)r.position.x+=r.position.x<0?-4:4;
+ r.position.set(rnd(-12,12),.3,rnd(2,6.5));if(Math.hypot(r.position.x-12,r.position.z-5.8)<5.2)continue;if(Math.abs(r.position.x)<3.8)r.position.x+=r.position.x<0?-4:4;
  r.scale.y=.7;r.rotation.set(rnd(0,3),rnd(0,3),0);r.castShadow=true;scene.add(r);}
 function big(x,z,s){var g=new THREE.Group(),t=new THREE.Mesh(new THREE.CylinderGeometry(.25,.4,2.6,6),M.dark);t.position.y=1.3;g.add(t);
  for(var i=0;i<3;i++){var c=new THREE.Mesh(new THREE.SphereGeometry(rnd(1.6,2.4),10,8),[M.g1,M.g2,M.g3][i]);c.position.set(rnd(-.9,.9),3.2+i*.7,rnd(-.9,.9));c.castShadow=true;g.add(c);}
@@ -684,7 +684,7 @@ var LOW=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
 var LEAF_DENSITY=LOW?.55:1;          // 1 = đầy đủ; giảm nếu máy yếu
 var LEAF_LEN=[.032,.046];            // chiều dài lá (đơn vị mô hình, cây cao ~0.64)
 var LEAF_ASPECT=.56;                 // rộng/dài
-var TREE_SPOTS=[[-12.9,-1.2,8],[-11,-5.5,8],[11,-5.5,8],[-9.7,.9,5],[-9.5,-2.6,5]]; // 5 cây trong sân: x, z, tỉ lệ
+var TREE_SPOTS=[[-12.9,-1.2,8],[-11,-5.5,8],[11,-5.5,8],[7.4,8.1,4],[14.6,1.1,4]]; // 5 cây trong sân: x, z, tỉ lệ
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 function b64u8(s){var r=atob(s),n=r.length,u=new Uint8Array(n);for(var i=0;i<n;i++)u[i]=r.charCodeAt(i);return u;}
 function b64tex(s,after){var im=new Image(),t=new THREE.Texture(im);t.flipY=false;t.anisotropy=renderer.capabilities.getMaxAnisotropy();im.onload=function(){t.needsUpdate=true;};im.src='data:image/jpeg;base64,'+s;return t;}
@@ -1084,7 +1084,7 @@ el.addEventListener('pointerdown',function(e){el.setPointerCapture(e.pointerId);
 // ---------- BỂ CÁ: tải từ repo GitHub riêng ----------
 // file bể cá đặt cùng thư mục với index.html
 var BE_CA_URL='be-ca.html';
-var TANK={size:4.6,base:.4,wall:.55}; // chiều ngang bể, độ cao bệ, khoảng hở với tường
+var TANK={size:5,base:0,wall:.55}; // chiều ngang bể, độ cao bệ, khoảng hở với tường
 var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
 (function(){
  var captured,ready=false,els={};
@@ -1112,16 +1112,17 @@ var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
  }).then(function(c){
   new Function('THREE',c[0])(THREE);
   var main=c[1];
+  main=main.split('varying vec3 p;').join('varying vec3 p,l;').replace('p=(modelMatrix*vec4(position,1.)).xyz;','l=position;p=(modelMatrix*vec4(position,1.)).xyz;').replace('vec2 q=p.xz;','vec2 q=l.xz;');
   var code=main,T=Object.assign({},THREE);
   T.WebGLRenderer=function(){return{setPixelRatio:function(){},setSize:function(){},shadowMap:{},domElement:{},capabilities:renderer.capabilities,render:function(sc){captured=sc;}};};
   T.OrbitControls=function(){this.target=new THREE.Vector3();this.update=function(){};};
   T.PMREMGenerator=function(){return new THREE.PMREMGenerator(renderer);};
   new Function('THREE','document','A','requestAnimationFrame','onresize',code)(T,doc,data,function(f){tankQ.push(f);},null);
-  var attached=false;
+  var attached=false,tankN=false;
   tankTick=function(now){
-   var q=tankQ.splice(0);q.forEach(function(f){f(now);});
+   if((tankN=!tankN)){var q=tankQ.splice(0);q.forEach(function(f){f(now);});}
    if(ready&&captured&&!attached){attached=true;attach(captured);}
-   if(attached&&night!==tankNight){tankNight=night;els.bN.onclick();}
+   if(attached&&night!==tankNight){tankNight=night;els.bN.onclick();renderer.shadowMap.needsUpdate=true;}
   };
  }).catch(fail);
  function attach(sc){
@@ -1133,7 +1134,8 @@ var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
    for(var j=0;j<n;j++)box3.expandByPoint(v.fromBufferAttribute(P,I?I.getX(j):j).applyMatrix4(o.matrixWorld));});
   var dim=box3.getSize(new THREE.Vector3()),mid=box3.getCenter(new THREE.Vector3()),k=TANK.size/Math.max(dim.x,dim.z);
   G.traverse(function(o){var m=o.material;if(!m)return;
-   if(o.isPoints)m.size*=k;
+   if(o.isPoints){m.size*=k*.7;m.opacity*=.5;}
+   o.castShadow=false;
    // biệt thự render màu tuyến tính -> đổi màu bể cá cho khớp, không bị tối
    if(m.map)m.map.encoding=THREE.LinearEncoding;else if(m.isMeshStandardMaterial)m.color.convertLinearToSRGB();
    if(m.isMeshStandardMaterial){m.envMap=sc.environment;m.envMapIntensity=.5;}
@@ -1144,10 +1146,11 @@ var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
   for(var d=dp;d<8;d+=.1){cx=14.18+nx*d;cz=7.4+nz*d;
    var hit=[-1,0,1].some(function(s){var x=cx-nx*dp-nz*w*s,z=cz-nz*dp+nx*w*s;return wall.some(function(p){return Math.hypot(x-p[0],z-p[1])<TANK.wall;})||(x-14.18)*nx+(z-7.4)*nz<-.3&&s===0;});
    if(!hit)break;}
+  var water=null;G.traverse(function(o){if(o.isMesh&&o.geometry.attributes.edge)water=o;});
+  if(water){var bed=new THREE.Mesh(water.geometry,new THREE.MeshBasicMaterial({color:0x0c2b27,side:THREE.DoubleSide}));var wy=water.geometry.attributes.position.getY(0);bed.position.y=Math.max(-.018,box3.min.y+.002-wy);water.parent.add(bed);}
   var H=new THREE.Group();G.scale.setScalar(k);G.position.set(-mid.x*k,TANK.base-box3.min.y*k,-mid.z*k);H.add(G);
-  var plinth=new THREE.Mesh(new THREE.BoxGeometry(w*2+.2,TANK.base,dp*2+.2),M.stone);plinth.position.y=TANK.base/2;plinth.castShadow=plinth.receiveShadow=true;H.add(plinth);
   H.position.set(cx,0,cz);H.rotation.y=Math.atan2(nx,nz);scene.add(H);
-  tankStat.textContent='';BED.push([cx,cz,Math.max(w,dp)+.3]); // không đi xuyên qua bể
+  tankStat.textContent='';renderer.shadowMap.needsUpdate=true;setTimeout(function(){renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;},1500);BED.push([cx,cz,Math.max(w,dp)+.3]); // không đi xuyên qua bể
  }
 })();
 
