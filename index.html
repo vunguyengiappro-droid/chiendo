@@ -913,7 +913,7 @@ lbGo.onclick=function(){lobby=false;clearTimeout(lbTimer);lbEl.remove();document
 })();
 
 // ---------- NHÀ CHÍNH: tải mô hình GLB đã nén trong thư mục models/ ----------
-var NHA_URL='models/cung-dien-ngoai-that-nhe.glb', SANH_URL='models/cung-dien-noi-that-nhe.glb';
+var NHA_URL='cung-dien-ngoai-that-nhe.glb', SANH_URL='cung-dien-noi-that-nhe.glb';
 var NHA_SCALE=1.6, NHA_Z=-3; // phóng to và đặt nhà cho khớp sân
 var nha=null,inside=false,insideCam=new THREE.PerspectiveCamera(68,1,.08,60),outside=null,allOpen=false;
 var btnDoor=document.getElementById('door'),btnIn=document.getElementById('enter');
@@ -1009,7 +1009,7 @@ function sanhBuild(M3){
 function nhaLoad(){nhaStat.textContent='Đang tải ngôi nhà…';
  taiGLB(NHA_URL,tienDo('Đang tải ngôi nhà…'))
  .then(function(m){nhaBuild(m);nhaStat.textContent='';})
- .catch(function(e){console.error(e);nhaStat.textContent='Không tải được nhà: '+(e.message||'kiểm tra thư mục models/');});}
+ .catch(function(e){console.error(e);nhaStat.textContent='Không tải được nhà: '+(e.message||'thiếu file .glb');});}
 btnDoor.onclick=function(){allOpen=!allOpen;nha.doors.forEach(function(o){o.userData.dich=allOpen?o.userData.mo:0;});this.textContent=allOpen?'🚪 Đóng cửa':'🚪 Mở cửa';};
 btnIn.onclick=function(){var btn=this;
  if(!nha.room){btn.textContent='Đang dựng đại sảnh…';btn.disabled=true;
