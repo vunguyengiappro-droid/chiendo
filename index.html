@@ -22,7 +22,7 @@ button{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var
 #lobby h1{margin:0;font:600 26px Georgia,serif;letter-spacing:.5px}
 #lobby p{margin:0;font-size:14px;opacity:.85}
 #lbBar{width:min(260px,70vw);height:6px;border-radius:9px;background:rgba(255,255,255,.15);overflow:hidden}
-#lbBar i{display:block;height:100%;width:6%;background:#e0ac28;transition:width .4s}
+#lbBar i{display:block;height:100%;width:0;background:#e0ac28;transition:width .4s}
 #lbGo{display:none;color:#2a1c05;background:#e8bd55;border-color:#fff3cf;font-weight:600;padding:13px 28px}
 #lobby.ready{background:linear-gradient(rgba(5,12,11,.65),transparent 25%,transparent 72%,rgba(5,12,11,.65));justify-content:space-between;padding:calc(28px + env(safe-area-inset-top,0px)) 24px calc(32px + env(safe-area-inset-bottom,0px));text-shadow:0 1px 4px #000}
 #lobby.ready #lbBar{display:none}
@@ -30,7 +30,7 @@ body.inLobby .ui,body.inLobby #tip{visibility:hidden}
 </style>
 </head>
 <body class="inLobby">
-<div id="lobby"><div><h1>Sảnh chờ</h1><p id="lbMsg">Đang dựng bể cá…</p></div><div id="lbBar"><i></i></div><button id="lbGo">Vào xem toàn cảnh</button></div>
+<div id="lobby"><div><h1>Sảnh chờ</h1><p id="lbMsg">Đang tải… 0%</p></div><div id="lbBar"><i></i></div><button id="lbGo">Vào xem toàn cảnh</button></div>
 <div class="t" id="tip">Cung điện ba tầng: kéo để xoay, chụm để thu phóng</div>
 <div id="pad"><button data-k="f">▲</button><br><button data-k="l">◀</button> <button data-k="b">▼</button> <button data-k="r">▶</button></div>
 <div class="ui"><button id="night">🌙 Đêm</button><button id="walk">🚶 Đi bộ</button><button id="door" style="display:none">🚪 Mở cửa</button><button id="enter" style="display:none">🏯 Vào trong nhà</button></div>
@@ -357,27 +357,27 @@ var deckCv=function(){return cvs(512,512,function(g,w,h){var n=10,bw=w/n,i;
 // gạch cổ lát sân: viên vuông 40cm xếp so le, sứt mép, rêu trong mạch; tông đá rêu của bể cá
 function brickCv(bump){var seed=7,R=function(a,b){seed=(seed*16807)%2147483647;return a+(b-a)*(seed/2147483647);};
  return cvs(1024,1024,function(g,w,h){var N=6,S=w/N,i,j,k;
- var TONE=[[74,76,76],[80,68,58],[58,74,73],[72,68,62],[62,72,76]];
- g.fillStyle=bump?'#303030':'#34352f';g.fillRect(0,0,w,h);
+ var TONE=[[46,28,18],[36,22,15],[54,33,21],[30,20,15],[42,26,17]];
+ g.fillStyle=bump?'#303030':'#0d0806';g.fillRect(0,0,w,h);
  for(j=0;j<N;j++)for(i=0;i<N;i++){var c=TONE[Math.floor(R(0,4.99))],v=R(-7,7),x=i*S+(j%2)*S/2,y=j*S,m=4,P=[];
   [[m,m],[S/2,m],[S-m,m],[S-m,S/2],[S-m,S-m],[S/2,S-m],[m,S-m],[m,S/2]].forEach(function(p){P.push([p[0]+R(-2.5,2.5),p[1]+R(-2.5,2.5)]);});
   var dots=[];for(k=0;k<170;k++)dots.push([R(6,S-8),R(6,S-8),R(1,3.5),R(0,1),R(.12,.4)]);
   var crack=R(0,1)<.14?[R(20,S-20),R(8,30),R(-25,25),R(-25,25)]:null;
   [x,x-w].forEach(function(ox){g.save();g.translate(ox,y);g.beginPath();P.forEach(function(p,n){n?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]);});g.closePath();
    g.fillStyle=bump?'#b4b4b4':'rgb('+Math.round(c[0]+v)+','+Math.round(c[1]+v)+','+Math.round(c[2]+v)+')';g.fill();
-   g.lineWidth=3;g.strokeStyle=bump?'#808080':'rgba(40,42,28,.35)';g.stroke();g.clip();
-   dots.forEach(function(d){g.globalAlpha=d[4];g.fillStyle=d[3]<.5?(bump?'#999':'#3f403c'):(bump?'#c4c4c4':'#b4b2a6');g.fillRect(d[0],d[1],d[2],d[2]);});g.globalAlpha=1;
-   if(crack){g.strokeStyle=bump?'#444':'rgba(45,45,30,.6)';g.lineWidth=1.6;g.beginPath();g.moveTo(crack[0],0);g.lineTo(crack[0]+crack[2],crack[1]+20);g.lineTo(crack[0]+crack[2]+crack[3],crack[1]+55);g.stroke();}
+   g.lineWidth=3;g.strokeStyle=bump?'#808080':'rgba(12,7,4,.5)';g.stroke();g.clip();
+   dots.forEach(function(d){g.globalAlpha=d[4];g.fillStyle=d[3]<.5?(bump?'#999':'#160d08'):(bump?'#c4c4c4':'#6b4a33');g.fillRect(d[0],d[1],d[2],d[2]);});g.globalAlpha=1;
+   if(crack){g.strokeStyle=bump?'#444':'rgba(8,5,3,.7)';g.lineWidth=1.6;g.beginPath();g.moveTo(crack[0],0);g.lineTo(crack[0]+crack[2],crack[1]+20);g.lineTo(crack[0]+crack[2]+crack[3],crack[1]+55);g.stroke();}
    g.restore();});}
  if(!bump)for(k=0;k<35;k++){var mx=Math.floor(R(0,N))*S,my=Math.floor(R(0,N))*S,a=R(0,S),hz=R(0,1)<.5,px=hz?mx+a:mx+(Math.floor(my/S)%2)*S/2,py=hz?my:my+a;
-  for(var q=0;q<14;q++){g.globalAlpha=R(.2,.6);g.fillStyle=R(0,1)<.5?'#4f6128':'#66753a';g.beginPath();g.arc((px+R(-9,9)+w)%w,(py+R(-5,5)+h)%h,R(1.5,4.5),0,7);g.fill();}g.globalAlpha=1;}
+  for(var q=0;q<14;q++){g.globalAlpha=R(.2,.6);g.fillStyle=R(0,1)<.5?'#1c120b':'#2a1a10';g.beginPath();g.arc((px+R(-9,9)+w)%w,(py+R(-5,5)+h)%h,R(1.5,4.5),0,7);g.fill();}g.globalAlpha=1;}
  });}
 // fine pale gravel
 var gravelCv=function(){return cvs(512,512,function(g,w,h){g.fillStyle='#b4afa3';g.fillRect(0,0,w,h);
  speck(g,w,h,14000,['#8c877b','#d8d3c6','#a39d8e','#6f6a5e','#e6e1d4'],[.35,.9],[1.5,4]);
  for(var i=0;i<60;i++){g.globalAlpha=.05;g.fillStyle='#000';g.beginPath();g.arc(rnd(0,w),rnd(0,h),rnd(15,50),0,7);g.fill();}g.globalAlpha=1;});};
 function texMat(t,rough){return new THREE.MeshStandardMaterial({map:t,roughness:rough,metalness:0});}
-M.court=texMat(texRep(brickCv(false),1/2.4,1/2.4),.27);M.court.envMap=ENV;M.court.envMapIntensity=.3;M.court.metalness=.05;M.court.bumpMap=texRep(brickCv(true),1/2.4,1/2.4);M.court.bumpScale=.015;
+M.court=texMat(texRep(brickCv(false),1/2.4,1/2.4),.12);M.court.envMap=ENV;M.court.envMapIntensity=.8;M.court.metalness=.15;M.court.bumpMap=texRep(brickCv(true),1/2.4,1/2.4);M.court.bumpScale=.015;
 M.gravelT=texMat(texRep(gravelCv(),1/2,1/2),.95);
 M.deck=function(rx,ry){return texMat(texRep(deckCv(),rx,ry),.6);};
 M.pathD=M.deck(3/1.2,7.5/1.2);
@@ -824,11 +824,19 @@ var tankStat=null,tankQ=[],tankNight=false,tankTick=null;
 // ---------- sảnh chờ: ngắm bể cá trước, bấm nút mới bay ra toàn cảnh ----------
 var pond=null,lobby=true,fly=1,flyFrom=new THREE.Vector3(),lookFrom=new THREE.Vector3(),
  lbEl=document.getElementById('lobby'),lbMsg=document.getElementById('lbMsg'),lbGo=document.getElementById('lbGo'),lbPct=6;
-function lbStep(p){lbPct=Math.min(100,lbPct+p);lbEl.querySelector('#lbBar i').style.width=lbPct+'%';}
-function lbReady(){if(!lobby||lbEl.className)return;lbStep(100);lbEl.className='ready';lbMsg.textContent='Bể cá đã sẵn sàng · kéo ngón tay để xoay';lbGo.style.display='inline-block';}
-function lbFail(){if(!lobby)return;lbMsg.textContent='Chưa tải được bể cá, bạn vẫn có thể vào xem nhà';lbGo.style.display='inline-block';}
-var lbTimer=setTimeout(function(){if(!pond){lbMsg.textContent='Mạng hơi chậm, bể cá vẫn đang tải…';lbGo.style.display='inline-block';}},20000);
-var lbSpin=0,lbX=null;
+// phần trăm tính theo số byte đã tải; chỉ lên 100% khi cả bể cá và ngôi nhà đã dựng xong
+var LB_CO={'be-ca.html':767949,'be-rong.glb':1216000,'be-ca-koi.glb':2453048,'be-non-bo.glb':2048008,'cung-dien-ngoai-that-nhe.glb':25438756},LB_DA={},lbXongBe=null,lbXongNha=null;
+function lbVe(){if(!lobby||lbEl.className)return;var a=0,t=0,k;for(k in LB_CO){t+=LB_CO[k];a+=Math.min(LB_DA[k]||0,LB_CO[k]);}
+ var p=Math.min(99,Math.floor(a/t*100));
+ if(lbXongBe!==null&&lbXongNha!==null){p=100;lbEl.className='ready';lbGo.style.display='inline-block';
+  lbMsg.textContent=lbXongBe&&lbXongNha?'Đã tải xong 100% · kéo ngón tay để xoay':'Chưa tải được '+(lbXongBe?'ngôi nhà':'bể cá')+', bạn vẫn có thể vào xem';}
+ else lbMsg.textContent=p<99?'Đang tải… '+p+'%':'Đang dựng cảnh… 99%';
+ var i=lbEl.querySelector('#lbBar i');if(i)i.style.width=p+'%';}
+function lbTai(ten,n){LB_DA[ten]=n;lbVe();}
+function lbReady(){if(lbXongBe===null){lbXongBe=true;lbVe();}}
+function lbFail(){if(lbXongBe===null){lbXongBe=false;lbVe();}}
+function lbNha(ok){if(lbXongNha===null){lbXongNha=ok;lbVe();}}
+var lbTimer=0,lbSpin=0,lbX=null;
 lbEl.addEventListener('pointerdown',function(e){lbX=e.clientX;});
 lbEl.addEventListener('pointermove',function(e){if(lbX===null)return;lbSpin-=(e.clientX-lbX)*.006;lbSpin=Math.max(-.9,Math.min(.9,lbSpin));lbX=e.clientX;});
 ['pointerup','pointercancel','pointerleave'].forEach(function(n){lbEl.addEventListener(n,function(){lbX=null;});});
@@ -848,10 +856,11 @@ lbGo.onclick=function(){lobby=false;clearTimeout(lbTimer);lbEl.remove();document
  if(!BE_CA_URL.trim()){lbFail();return;}
  window.createImageBitmap=undefined;
  var url=new URL(rawLink(BE_CA_URL),location.href).href,data=null;
- function get(u){return fetch(new URL(u,url)).then(function(r){if(!r.ok)throw new Error(u+' lỗi '+r.status);lbStep(12);return r;});}
+ function get(u){return fetch(new URL(u,url)).then(function(r){if(!r.ok)throw new Error(u+' lỗi '+r.status);return r;});}
  function text(u){return get(u).then(function(r){return r.text();});}
  function b64(u){return get(u).then(function(r){return r.blob();}).then(function(b){return new Promise(function(ok){var f=new FileReader();f.onload=function(){ok(f.result.split(',')[1]);};f.readAsDataURL(b);});});}
  text(url).then(function(html){
+  lbTai('be-ca.html',LB_CO['be-ca.html']);
   var list=[],re=/<script>([\s\S]*?)<\/script>/g,m;while((m=re.exec(html)))list.push(m[1]);
   var loader=list.filter(function(c){return c.indexOf('class GLTFLoader')>=0;})[0],main=list.filter(function(c){return c.indexOf('const T=THREE')>=0;})[0];
   if(loader&&main)return[loader,main];          // bản một file
@@ -1007,9 +1016,9 @@ function sanhBuild(M3){
  sp.castShadow=!LITE;sp.shadow.mapSize.set(1024,1024);sp.shadow.bias=-.0005;IT.add(sp,sp.target);
  nha.room=IT;nha.blocks=CHAN_SANH;}
 function nhaLoad(){nhaStat.textContent='Đang tải ngôi nhà…';
- taiGLB(NHA_URL,tienDo('Đang tải ngôi nhà…'))
- .then(function(m){nhaBuild(m);nhaStat.textContent='';})
- .catch(function(e){console.error(e);nhaStat.textContent='Không tải được nhà: '+(e.message||'thiếu file .glb');});}
+ taiGLB(NHA_URL,function(e){tienDo('Đang tải ngôi nhà…')(e);lbTai(NHA_URL,e.loaded);})
+ .then(function(m){nhaBuild(m);nhaStat.textContent='';setTimeout(function(){lbNha(true);},1500);})
+ .catch(function(e){console.error(e);lbNha(false);nhaStat.textContent='Không tải được nhà: '+(e.message||'thiếu file .glb');});}
 btnDoor.onclick=function(){allOpen=!allOpen;nha.doors.forEach(function(o){o.userData.dich=allOpen?o.userData.mo:0;});this.textContent=allOpen?'🚪 Đóng cửa':'🚪 Mở cửa';};
 btnIn.onclick=function(){var btn=this;
  if(!nha.room){btn.textContent='Đang dựng đại sảnh…';btn.disabled=true;
@@ -1042,7 +1051,7 @@ function nhaInside(dt){
   var h=ray.intersectObjects(nha.doors.concat(nha.walls),true)[0],c=h&&h.object;while(c&&!c.userData.cua)c=c.parent;if(!c)return;
   var open=c.userData.dich?0:1;nha.doors.forEach(function(o){if(o.userData.bo===c.userData.bo)o.userData.dich=open*o.userData.mo;});});})();
 // đợi bể cá xong rồi mới dựng nhà để không dồn bộ nhớ một lúc
-(function(){var n=0,t=setInterval(function(){if(++n>=24||!lobby||lbEl.className||/Không tải/.test(tankStat?tankStat.textContent:'')){clearInterval(t);setTimeout(nhaLoad,600);}},500);})();
+setTimeout(function(){lbVe();nhaLoad();},0); // tải nhà cùng lúc với bể cá
 
 // ---------- góc nhìn thứ nhất ----------
 var walk=false,px=0,pz=7,yaw=0,pitch=.08,keys={},last=performance.now();
